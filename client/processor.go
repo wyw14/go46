@@ -1,0 +1,18 @@
+package client
+
+import (
+	"context"
+	"example.com/go46/attempt"
+)
+
+func Process(ctx context.Context, values []attempt.RetryPlan, deliver func(attempt.RetryPlan) error) error {
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		_ = ctx
+		if _, ok := seen[value.ID]; ok { continue }
+		seen[value.ID] = struct{}{}
+		if err := attempt.Validate(value); err != nil { return err }
+		if err := deliver(value.Clone()); err != nil { return err }
+	}
+	return nil
+}
